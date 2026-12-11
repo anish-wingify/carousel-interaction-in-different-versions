@@ -274,7 +274,7 @@
     <body>
         <header>
             <h1>Carousel QA Playground</h1>
-            <p>Version-pinned test harness for Embla, Flickity, Glide, Keen, Owl, Slick and Splide.</p>
+            <p>Version-pinned test harness for Swiper, Embla, Flickity, Glide, Keen, Owl, Slick and Splide.</p>
         </header>
         <main>
             <section class="panel">
@@ -289,6 +289,7 @@
                     <div class="field">
                         <label for="lib">Carousel library</label>
                         <select id="lib">
+                            <option>Swiper</option>
                             <option>Embla</option>
                             <option>Flickity</option>
                             <option>Glide</option>
@@ -375,11 +376,12 @@
                     <span class="tag">RTL (manual)</span>
                     <span class="tag">Keyboard/touch (manual)</span>
                 </div>
-                <p class="meta">Not all libraries expose equivalent features or APIs. Unsupported scenarios are marked in the log; do not treat a visual approximation as native feature parity.</p>
+                <p class="meta">Swiper includes auto-height, navigation, pagination, autoplay, vertical direction, responsive breakpoints and dynamic slide operations. Not all libraries expose equivalent features or APIs. Unsupported scenarios are marked in the log; do not treat a visual approximation as native feature parity.</p>
             </section>
         </main>
         <script>
             const versions = {
+                Swiper: [['12.0.3', '12.0.3'], ['11.2.10', '11.2.10'], ['10.3.1', '10.3.1'], ['9.4.1', '9.4.1'], ['8.4.7', '8.4.7'], ['7.4.1', '7.4.1'], ['6.8.4', '6.8.4']],
                 Embla: [['8.6.0', '8.6.0'], ['8.5.2', '8.5.2'], ['7.1.0', '7.1.0']],
                 Flickity: [['3.0.0', '3.0.0'], ['2.3.0', '2.3.0']],
                 Glide: [['3.6.2', '3.6.2'], ['3.5.2', '3.5.2']],
@@ -427,9 +429,19 @@
                 return document.querySelector('#stage .track, #stage .carousel-track, #stage .flickity-enabled, #stage .glide__slides, #stage .keen-slider, #stage .owl-carousel, #stage .slick-slider, #stage .splide__list')
             }
             function countDom() {
-                const n = $('#stage').querySelectorAll('.slide').length;
-                $('domCount').textContent = 'DOM slides: ' + n;
-                return n
+                const stage = document.getElementById('stage');
+                const domCount = document.getElementById('domCount');
+
+                // The Visual Editor may temporarily replace or remove the stage.
+                const n = stage
+                    ? stage.querySelectorAll('.slide').length
+                    : 0;
+
+                if (domCount) {
+                    domCount.textContent = 'DOM slides: ' + n;
+                }
+
+                return n;
             }
             function diagnostics(extra={}) {
                 $('diag').textContent = JSON.stringify({
@@ -441,74 +453,91 @@
                     ...extra
                 }, null, 2)
             }
+            function removeLibraryAssets(prefix) {
+                document.querySelectorAll(`[id^="${prefix}-"]`).forEach(node => node.remove());
+            }
+
             function loadCSS(url, id) {
-                return new Promise( (res, rej) => {
-                    if (document.getElementById(id))
-                        return res();
-                    let l = document.createElement('link');
-                    l.id = id;
-                    l.rel = 'stylesheet';
-                    l.href = url;
-                    l.onload = res;
-                    l.onerror = rej;
-                    document.head.append(l)
-                }
-                )
+                return new Promise((res, rej) => {
+                    const existing = document.getElementById(id);
+                    if (existing) existing.remove();
+                    const link = document.createElement('link');
+                    link.id = id;
+                    link.rel = 'stylesheet';
+                    link.href = url;
+                    link.onload = res;
+                    link.onerror = () => rej(Error('Failed to load stylesheet ' + url));
+                    document.head.append(link);
+                });
             }
+
             function loadJS(url, id) {
-                return new Promise( (res, rej) => {
-                    if (document.getElementById(id))
-                        return res();
-                    let s = document.createElement('script');
-                    s.id = id;
-                    s.src = url;
-                    s.onload = res;
-                    s.onerror = () => rej(Error('Failed to load ' + url));
-                    document.head.append(s)
-                }
-                )
+                return new Promise((res, rej) => {
+                    const existing = document.getElementById(id);
+                    if (existing) existing.remove();
+                    const script = document.createElement('script');
+                    script.id = id;
+                    script.src = url;
+                    script.onload = res;
+                    script.onerror = () => rej(Error('Failed to load ' + url));
+                    document.head.append(script);
+                });
             }
+
             async function loadLibrary(lib, ver) {
                 const cdn = 'https://cdn.jsdelivr.net/npm/';
+                const safeVersion = String(ver).replace(/[^a-zA-Z0-9.-]/g, '-');
+                const prefixes = {
+                    Swiper: 'swiper', Embla: 'embla', Flickity: 'flickity',
+                    Glide: 'glide', Keen: 'keen', Owl: 'owl',
+                    Slick: 'slick', Splide: 'splide'
+                };
+                removeLibraryAssets(prefixes[lib]);
+
+                if (lib === 'Swiper') {
+                    await loadCSS(`${cdn}swiper@${ver}/swiper-bundle.min.css`, `swiper-css-${safeVersion}`);
+                    await loadJS(`${cdn}swiper@${ver}/swiper-bundle.min.js`, `swiper-js-${safeVersion}`);
+                    return;
+                }
                 if (lib === 'Embla') {
-                    await loadJS(`${cdn}embla-carousel@${ver}/embla-carousel.umd.js`, 'embla-js');
-                    return
+                    await loadJS(`${cdn}embla-carousel@${ver}/embla-carousel.umd.js`, `embla-js-${safeVersion}`);
+                    return;
                 }
                 if (lib === 'Flickity') {
-                    await loadCSS(`${cdn}flickity@${ver}/dist/flickity.min.css`, 'flickity-css');
-                    await loadJS(`${cdn}flickity@${ver}/dist/flickity.pkgd.min.js`, 'flickity-js');
-                    return
+                    await loadCSS(`${cdn}flickity@${ver}/dist/flickity.min.css`, `flickity-css-${safeVersion}`);
+                    await loadJS(`${cdn}flickity@${ver}/dist/flickity.pkgd.min.js`, `flickity-js-${safeVersion}`);
+                    return;
                 }
                 if (lib === 'Glide') {
-                    await loadCSS(`${cdn}@glidejs/glide@${ver}/dist/css/glide.core.min.css`, 'glide-css');
-                    await loadJS(`${cdn}@glidejs/glide@${ver}/dist/glide.min.js`, 'glide-js');
-                    return
+                    await loadCSS(`${cdn}@glidejs/glide@${ver}/dist/css/glide.core.min.css`, `glide-css-${safeVersion}`);
+                    await loadJS(`${cdn}@glidejs/glide@${ver}/dist/glide.min.js`, `glide-js-${safeVersion}`);
+                    return;
                 }
                 if (lib === 'Keen') {
-                    await loadCSS(`${cdn}keen-slider@${ver}/keen-slider.min.css`, 'keen-css');
-                    await loadJS(`${cdn}keen-slider@${ver}/keen-slider.min.js`, 'keen-js');
-                    return
+                    await loadCSS(`${cdn}keen-slider@${ver}/keen-slider.min.css`, `keen-css-${safeVersion}`);
+                    await loadJS(`${cdn}keen-slider@${ver}/keen-slider.min.js`, `keen-js-${safeVersion}`);
+                    return;
                 }
                 if (lib === 'Owl' || lib === 'Slick') {
-                    await loadJS(`${cdn}jquery@3.7.1/dist/jquery.min.js`, 'jquery-js');
+                    if (!window.jQuery) await loadJS(`${cdn}jquery@3.7.1/dist/jquery.min.js`, 'jquery-js');
                     jqueryLoaded = true;
                     if (lib === 'Owl') {
-                        await loadCSS(`${cdn}owl.carousel@2.3.4/dist/assets/owl.carousel.min.css`, 'owl-css');
-                        await loadJS(`${cdn}owl.carousel@2.3.4/dist/owl.carousel.min.js`, 'owl-js')
+                        await loadCSS(`${cdn}owl.carousel@2.3.4/dist/assets/owl.carousel.min.css`, 'owl-css-2.3.4');
+                        await loadJS(`${cdn}owl.carousel@2.3.4/dist/owl.carousel.min.js`, 'owl-js-2.3.4');
                     } else {
-                        await loadCSS(`${cdn}slick-carousel@${ver}/slick/slick.css`, 'slick-css');
-                        await loadJS(`${cdn}slick-carousel@${ver}/slick/slick.min.js`, 'slick-js')
+                        await loadCSS(`${cdn}slick-carousel@${ver}/slick/slick.css`, `slick-css-${safeVersion}`);
+                        await loadJS(`${cdn}slick-carousel@${ver}/slick/slick.min.js`, `slick-js-${safeVersion}`);
                     }
-                    return
+                    return;
                 }
                 if (lib === 'Splide') {
-                    await loadCSS(`${cdn}@splidejs/splide@${ver}/dist/css/splide.min.css`, 'splide-css');
-                    await loadJS(`${cdn}@splidejs/splide@${ver}/dist/js/splide.min.js`, 'splide-js');
-                    return
+                    await loadCSS(`${cdn}@splidejs/splide@${ver}/dist/css/splide.min.css`, `splide-css-${safeVersion}`);
+                    await loadJS(`${cdn}@splidejs/splide@${ver}/dist/js/splide.min.js`, `splide-js-${safeVersion}`);
+                    return;
                 }
             }
-           
-function destroy() {
+
+            function destroy() {
     try {
         if (instance) {
             if (activeLib === 'Embla') {
@@ -555,6 +584,8 @@ function destroy() {
 
             function setupMarkup(lib, slides, scenario) {
                 const vertical = scenario === 'vertical';
+                if (lib === 'Swiper')
+                    return `<div class="swiper" id="qa-carousel"><div class="swiper-wrapper">${slides.map(x => `<div class="swiper-slide">${x}</div>`).join('')}</div><div class="swiper-button-prev"></div><div class="swiper-button-next"></div><div class="swiper-pagination"></div></div>`;
                 if (lib === 'Glide')
                     return `<div class="glide" id="qa-carousel"><div class="glide__track" data-glide-el="track"><ul class="glide__slides">${slides.map(x => `<li class="glide__slide">${x}</li>`).join('')}</ul></div><div class="row"><button class="secondary" data-glide-dir="<">Prev</button><button class="secondary" data-glide-dir=">">Next</button></div></div>`;
                 if (lib === 'Splide')
@@ -569,6 +600,15 @@ function destroy() {
             }
             async function initialize() {
                 destroy();
+
+                const stage = document.getElementById('stage');
+                if (!stage) {
+                    status('Initialization failed: #stage not found', false);
+                    log('ERROR: #stage is missing. Check whether the Visual Editor replaced the playground container or whether the script is running in a different document.');
+                    diagnostics({ error: '#stage not found' });
+                    return;
+                }
+
                 const lib = $('lib').value
                   , ver = $('ver').value
                   , scenario = $('scenario').value
@@ -579,13 +619,35 @@ function destroy() {
                 try {
                     await loadLibrary(lib, ver);
                     const slides = makeSlides(count);
-                    $('#stage').innerHTML = setupMarkup(lib, slides, scenario);
+                    stage.innerHTML = setupMarkup(lib, slides, scenario);
                     const multi = scenario === 'multi' ? 3 : scenario === 'responsive' ? 2 : scenario === 'variable' ? 'auto' : 1;
                     const loop = ['loop', 'autoplay'].includes(scenario)
                       , center = scenario === 'center'
                       , autoplay = scenario === 'autoplay' ? 2500 : false
                       , vertical = scenario === 'vertical';
-                    if (lib === 'Embla') {
+                    if (lib === 'Swiper') {
+                        instance = new Swiper('#qa-carousel', {
+                            slidesPerView: multi === 'auto' ? 'auto' : multi,
+                            spaceBetween: 12,
+                            loop,
+                            centeredSlides: center,
+                            direction: vertical ? 'vertical' : 'horizontal',
+                            autoHeight: true,
+                            autoplay: autoplay ? { delay: autoplay, disableOnInteraction: false } : false,
+                            navigation: {
+                                nextEl: '#qa-carousel .swiper-button-next',
+                                prevEl: '#qa-carousel .swiper-button-prev'
+                            },
+                            pagination: {
+                                el: '#qa-carousel .swiper-pagination',
+                                clickable: true
+                            },
+                            breakpoints: scenario === 'responsive' ? {
+                                640: { slidesPerView: 2 },
+                                900: { slidesPerView: 3 }
+                            } : {}
+                        });
+                    } else if (lib === 'Embla') {
                         const root = $('#qa-carousel');
                         root.classList.add('embla');
                         root.querySelector('.track').classList.add('embla__container');
@@ -705,7 +767,10 @@ function destroy() {
                 } catch (e) {
                     status('Initialization failed', false);
                     log('ERROR: ' + e.message);
-                    $('#stage').innerHTML = '<div class="meta">Library failed to initialize. Check network/CDN availability and browser console.</div>';
+                    const currentStage = document.getElementById('stage');
+                    if (currentStage) {
+                        currentStage.innerHTML = '<div class="meta">Library failed to initialize. Check network/CDN availability and browser console.</div>';
+                    }
                     diagnostics({
                         error: e.message
                     })
@@ -727,7 +792,8 @@ function destroy() {
                     const lib = activeLib;
                     let result = '';
                     if (op === 'prev') {
-                        if (lib === 'Embla')
+                        if (lib === 'Swiper') instance.slidePrev();
+                        else if (lib === 'Embla')
                             instance.scrollPrev();
                         else if (lib === 'Flickity')
                             instance.previous();
@@ -743,7 +809,8 @@ function destroy() {
                             instance.go('<');
                     }
                     if (op === 'next') {
-                        if (lib === 'Embla')
+                        if (lib === 'Swiper') instance.slideNext();
+                        else if (lib === 'Embla')
                             instance.scrollNext();
                         else if (lib === 'Flickity')
                             instance.next();
@@ -762,7 +829,9 @@ function destroy() {
                         const node = document.createElement('div');
                         node.innerHTML = slideHTML(++slideSerial);
                         const el = node.firstElementChild;
-                        if (lib === 'Embla') {
+                        if (lib === 'Swiper') {
+                            instance.appendSlide(`<div class="swiper-slide">${slideHTML(++slideSerial)}</div>`);
+                        } else if (lib === 'Embla') {
                             instance.rootNode().querySelector('.embla__container').append(el);
                             instance.reInit()
                         } else if (lib === 'Flickity') {
@@ -787,7 +856,9 @@ function destroy() {
                         }
                     }
                     if (op === 'remove') {
-                        if (lib === 'Embla') {
+                        if (lib === 'Swiper') {
+                            if (instance.slides.length > 1) instance.removeSlide(instance.slides.length - 1);
+                        } else if (lib === 'Embla') {
                             const c = instance.rootNode().querySelector('.embla__container');
                             if (c.lastElementChild) {
                                 c.lastElementChild.remove();
@@ -819,7 +890,8 @@ function destroy() {
                         }
                     }
                     if (op === 'update') {
-                        if (lib === 'Embla')
+                        if (lib === 'Swiper') instance.update();
+                        else if (lib === 'Embla')
                             instance.reInit();
                         else if (lib === 'Flickity')
                             instance.reloadCells().resize();
