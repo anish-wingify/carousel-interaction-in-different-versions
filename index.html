@@ -1,161 +1,861 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Carousel QA Playground</title>
-<style>
-:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#65718a;--line:#dfe5ef;--blue:#315efb;--green:#16845b;--red:#b93838}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-header{background:#111a2e;color:#fff;padding:28px max(20px,calc((100% - 1180px)/2))}
-header h1{margin:0 0 5px;font-size:27px}header p{margin:0;color:#bdc8dd}
-main{max-width:1180px;margin:24px auto;padding:0 18px}.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 14px #14264a08}
-.controls{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px}.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}.field select,.field input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
-button{border:0;border-radius:8px;padding:9px 13px;background:var(--blue);color:white;font-weight:650;cursor:pointer;margin:3px}button.secondary{background:#e9eefb;color:#253a77}button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.meta{color:var(--muted);font-size:13px}.status{font-weight:700}.status.ok{color:var(--green)}.status.bad{color:var(--red)}
-.stage{min-height:210px;background:#f0f3f9;border:1px dashed #c6cfdf;border-radius:12px;padding:18px;overflow:hidden}
-.carousel-host{max-width:100%;margin:auto}.slide{height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px;border-radius:12px;background:linear-gradient(135deg,#dce7ff,#f2e5ff);border:1px solid #cbd6f2;color:#1b2b50;font-weight:700}.slide small{font-weight:400;color:#53617d}.slide:nth-child(3n+2){background:linear-gradient(135deg,#d9f5e9,#e9f6ff)}.slide:nth-child(3n){background:linear-gradient(135deg,#ffe9d8,#fff4d8)}
-/* common track defaults */.track{display:flex;gap:12px}.track>.slide{flex:0 0 31%;min-width:0}\n.embla{overflow:hidden}.embla__container{display:flex;gap:12px}.embla__slide{flex:0 0 31%;min-width:0}\n.carousel-cell{width:31%;margin-right:12px}.glide__slide,.splide__slide{height:auto}.keen-slider__slide{min-width:0}.owl-carousel .owl-item>div,.slick-slide>div{padding:0 6px}
-.log{height:190px;overflow:auto;background:#101827;color:#d5e2f8;border-radius:9px;padding:12px;font:12px/1.55 ui-monospace,monospace;white-space:pre-wrap}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tag{display:inline-block;border-radius:20px;background:#edf1fb;padding:3px 9px;font-size:11px;color:#354875;margin:2px}
-.swiper-wrapper{align-items:stretch}.swiper-slide{height:auto}.swiper-slide .slide{height:150px}
-@media(max-width:760px){.controls{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
-@media(max-width:460px){.controls{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<header><h1>Carousel QA Playground</h1><p>Version-pinned test harness for Embla, Flickity, Glide, Keen, Owl, Slick and Splide.</p></header>
-<main>
-<section class="panel">
- <div class="row" style="justify-content:space-between"><div><strong>Library & configuration</strong><div class="meta">Choose a library/version, change options, then initialize or reinitialize.</div></div><span class="tag">CDN required · internet connection</span></div>
- <div class="controls" style="margin-top:14px">
-  <div class="field"><label for="lib">Carousel library</label><select id="lib"><option>Embla</option><option>Flickity</option><option>Glide</option><option>Keen</option><option>Owl</option><option>Slick</option><option>Splide</option></select></div>
-  <div class="field"><label for="ver">Library version</label><select id="ver"></select></div>
-  <div class="field"><label for="scenario">Scenario</label><select id="scenario"><option value="basic">Basic / 1-up</option><option value="multi">Multiple visible slides</option><option value="loop">Loop / wrap-around</option><option value="center">Centered slides</option><option value="vertical">Vertical direction (where supported)</option><option value="autoplay">Autoplay</option><option value="responsive">Responsive / breakpoints</option><option value="variable">Variable-width / auto sizing</option></select></div>
-  <div class="field"><label for="count">Initial slide count</label><input id="count" type="number" min="2" max="100" value="8"></div>
- </div>
- <div class="row" style="margin-top:12px"><button id="init">Initialize / Reinitialize</button><button class="secondary" id="prev">Previous</button><button class="secondary" id="next">Next</button><button class="secondary" id="add">Add slide</button><button class="secondary" id="remove">Remove active / last</button><button class="secondary" id="update">Update / refresh</button><button class="danger" id="destroy">Destroy</button></div>
- <p class="meta">Status: <span id="status" class="status">Not initialized</span> · <span id="details">Select a library and initialize.</span></p>
-</section>
-<section class="card">
- <div class="row" style="justify-content:space-between"><strong>Live carousel</strong><span id="domCount" class="tag">DOM slides: 0</span></div>
- <div id="stage" class="stage"><div class="meta">Initialize a carousel to render slides here.</div></div>
- <div class="meta" style="margin-top:10px">Test DOM selection, text/style editing, slide insertion/removal, hidden initialization, resize, nested content and editor mutations against this region.</div>
-</section>
-<div class="grid2">
- <section class="card"><strong>Instance / DOM diagnostics</strong><p class="meta">Read-only snapshot; counts are observed from the current DOM.</p><pre id="diag" class="log">No instance yet.</pre></section>
- <section class="card"><strong>Event & operation log</strong><p class="meta">Useful for comparing library behavior after editor changes.</p><pre id="log" class="log">Ready.</pre><button class="secondary" id="clear">Clear log</button></section>
-</div>
-<section class="card">
- <strong>QA coverage checklist</strong>
- <div class="row" style="margin-top:8px">
- <span class="tag">Navigation</span><span class="tag">Pagination / dots</span><span class="tag">Loop</span><span class="tag">Autoplay</span><span class="tag">Responsive</span><span class="tag">Vertical</span><span class="tag">Variable width</span><span class="tag">Dynamic add/remove</span><span class="tag">Refresh/update</span><span class="tag">Destroy/reinit</span><span class="tag">Nested markup</span><span class="tag">DOM mutation</span><span class="tag">Hidden init</span><span class="tag">RTL (manual)</span><span class="tag">Keyboard/touch (manual)</span>
- </div>
- <p class="meta">Not all libraries expose equivalent features or APIs. Unsupported scenarios are marked in the log; do not treat a visual approximation as native feature parity.</p>
-</section>
-</main>
-<script>
-const versions={
- Embla:[['8.6.0','8.6.0'],['8.5.2','8.5.2'],['7.1.0','7.1.0']],
- Flickity:[['3.0.0','3.0.0'],['2.3.0','2.3.0']],
- Glide:[['3.6.2','3.6.2'],['3.5.2','3.5.2']],
- Keen:[['6.8.6','6.8.6'],['6.7.0','6.7.0']],
- Owl:[['2.3.4','2.3.4']],
- Slick:[['1.8.1','1.8.1']],
- Splide:[['4.1.4','4.1.4'],['3.6.12','3.6.12']]
-};
-const $=id=>document.getElementById(id); let instance=null, activeLib='', activeVersion='', slideSerial=0, jqueryLoaded=false;
-const log=(m)=>{$('log').textContent+=`[${new Date().toLocaleTimeString()}] ${m}\n`;$('log').scrollTop=$('log').scrollHeight};
-const status=(m,ok=true)=>{$('status').textContent=m;$('status').className='status '+(ok?'ok':'bad')};
-function fillVersions(){const lib=$('lib').value;$('ver').innerHTML=versions[lib].map(v=>`<option value="${v[1]}">${v[0]}</option>`).join('')}
-$('lib').addEventListener('change',()=>{fillVersions();destroy();});
-fillVersions();
-function slideHTML(n){return `<div class="slide" data-slide-id="${n}"><div>Slide ${n}</div><small>Editable content · item ${n}</small><button class="secondary" onclick="event.stopPropagation();this.textContent='Clicked '+${n}">Inner button</button></div>`}
-function makeSlides(count){slideSerial=0;return Array.from({length:count},()=>slideHTML(++slideSerial))}
-function getTrack(){return document.querySelector('#stage .track, #stage .carousel-track, #stage .flickity-enabled, #stage .glide__slides, #stage .keen-slider, #stage .owl-carousel, #stage .slick-slider, #stage .splide__list')}
-function countDom(){const n=$('#stage').querySelectorAll('.slide').length;$('domCount').textContent='DOM slides: '+n;return n}
-function diagnostics(extra={}){$('diag').textContent=JSON.stringify({library:activeLib,version:activeVersion,scenario:$('scenario').value,instance:!!instance,domSlideCount:countDom(),...extra},null,2)}
-function loadCSS(url,id){return new Promise((res,rej)=>{if(document.getElementById(id))return res();let l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href=url;l.onload=res;l.onerror=rej;document.head.append(l)})}
-function loadJS(url,id){return new Promise((res,rej)=>{if(document.getElementById(id))return res();let s=document.createElement('script');s.id=id;s.src=url;s.onload=res;s.onerror=()=>rej(Error('Failed to load '+url));document.head.append(s)})}
-async function loadLibrary(lib,ver){
- const cdn='https://cdn.jsdelivr.net/npm/';
- if(lib==='Embla'){await loadJS(`${cdn}embla-carousel@${ver}/embla-carousel.umd.js`,'embla-js');return}
- if(lib==='Flickity'){await loadCSS(`${cdn}flickity@${ver}/dist/flickity.min.css`,'flickity-css');await loadJS(`${cdn}flickity@${ver}/dist/flickity.pkgd.min.js`,'flickity-js');return}
- if(lib==='Glide'){await loadCSS(`${cdn}@glidejs/glide@${ver}/dist/css/glide.core.min.css`,'glide-css');await loadJS(`${cdn}@glidejs/glide@${ver}/dist/glide.min.js`,'glide-js');return}
- if(lib==='Keen'){await loadCSS(`${cdn}keen-slider@${ver}/keen-slider.min.css`,'keen-css');await loadJS(`${cdn}keen-slider@${ver}/keen-slider.min.js`,'keen-js');return}
- if(lib==='Owl'||lib==='Slick'){await loadJS(`${cdn}jquery@3.7.1/dist/jquery.min.js`,'jquery-js');jqueryLoaded=true;
-  if(lib==='Owl'){await loadCSS(`${cdn}owl.carousel@2.3.4/dist/assets/owl.carousel.min.css`,'owl-css');await loadJS(`${cdn}owl.carousel@2.3.4/dist/owl.carousel.min.js`,'owl-js')}
-  else{await loadCSS(`${cdn}slick-carousel@${ver}/slick/slick.css`,'slick-css');await loadJS(`${cdn}slick-carousel@${ver}/slick/slick.min.js`,'slick-js')}return}
- if(lib==='Splide'){await loadCSS(`${cdn}@splidejs/splide@${ver}/dist/css/splide.min.css`,'splide-css');await loadJS(`${cdn}@splidejs/splide@${ver}/dist/js/splide.min.js`,'splide-js');return}
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Carousel QA Playground</title>
+        <style>
+            :root {
+                --bg: #f5f7fb;
+                --card: #fff;
+                --ink: #172033;
+                --muted: #65718a;
+                --line: #dfe5ef;
+                --blue: #315efb;
+                --green: #16845b;
+                --red: #b93838
+            }
+
+            * {
+                box-sizing: border-box
+            }
+
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font: 15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif
+            }
+
+            header {
+                background: #111a2e;
+                color: #fff;
+                padding: 28px max(20px,calc((100% - 1180px)/2))
+            }
+
+            header h1 {
+                margin: 0 0 5px;
+                font-size: 27px
+            }
+
+            header p {
+                margin: 0;
+                color: #bdc8dd
+            }
+
+            main {
+                max-width: 1180px;
+                margin: 24px auto;
+                padding: 0 18px
+            }
+
+            .panel,.card {
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                padding: 18px;
+                margin-bottom: 16px;
+                box-shadow: 0 3px 14px #14264a08
+            }
+
+            .controls {
+                display: grid;
+                grid-template-columns: repeat(4,minmax(150px,1fr));
+                gap: 12px
+            }
+
+            .field label {
+                display: block;
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--muted);
+                margin-bottom: 5px
+            }
+
+            .field select,.field input {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: white;
+                color: var(--ink)
+            }
+
+            button {
+                border: 0;
+                border-radius: 8px;
+                padding: 9px 13px;
+                background: var(--blue);
+                color: white;
+                font-weight: 650;
+                cursor: pointer;
+                margin: 3px
+            }
+
+            button.secondary {
+                background: #e9eefb;
+                color: #253a77
+            }
+
+            button.danger {
+                background: #fff0f0;
+                color: var(--red)
+            }
+
+            button:disabled {
+                opacity: .45;
+                cursor: not-allowed
+            }
+
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 5px
+            }
+
+            .meta {
+                color: var(--muted);
+                font-size: 13px
+            }
+
+            .status {
+                font-weight: 700
+            }
+
+            .status.ok {
+                color: var(--green)
+            }
+
+            .status.bad {
+                color: var(--red)
+            }
+
+            .stage {
+                min-height: 210px;
+                background: #f0f3f9;
+                border: 1px dashed #c6cfdf;
+                border-radius: 12px;
+                padding: 18px;
+                overflow: hidden
+            }
+
+            .carousel-host {
+                max-width: 100%;
+                margin: auto
+            }
+
+            .slide {
+                height: 150px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                padding: 18px;
+                border-radius: 12px;
+                background: linear-gradient(135deg,#dce7ff,#f2e5ff);
+                border: 1px solid #cbd6f2;
+                color: #1b2b50;
+                font-weight: 700
+            }
+
+            .slide small {
+                font-weight: 400;
+                color: #53617d
+            }
+
+            .slide:nth-child(3n+2) {
+                background: linear-gradient(135deg,#d9f5e9,#e9f6ff)
+            }
+
+            .slide:nth-child(3n) {
+                background: linear-gradient(135deg,#ffe9d8,#fff4d8)
+            }
+
+            /* common track defaults */
+            .track {
+                display: flex;
+                gap: 12px
+            }
+
+            .track>.slide {
+                flex: 0 0 31%;
+                min-width: 0
+            }
+
+            \n.embla {
+                overflow: hidden
+            }
+
+            .embla__container {
+                display: flex;
+                gap: 12px
+            }
+
+            .embla__slide {
+                flex: 0 0 31%;
+                min-width: 0
+            }
+
+            \n.carousel-cell {
+                width: 31%;
+                margin-right: 12px
+            }
+
+            .glide__slide,.splide__slide {
+                height: auto
+            }
+
+            .keen-slider__slide {
+                min-width: 0
+            }
+
+            .owl-carousel .owl-item>div,.slick-slide>div {
+                padding: 0 6px
+            }
+
+            .log {
+                height: 190px;
+                overflow: auto;
+                background: #101827;
+                color: #d5e2f8;
+                border-radius: 9px;
+                padding: 12px;
+                font: 12px/1.55 ui-monospace,monospace;
+                white-space: pre-wrap
+            }
+
+            .grid2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px
+            }
+
+            .tag {
+                display: inline-block;
+                border-radius: 20px;
+                background: #edf1fb;
+                padding: 3px 9px;
+                font-size: 11px;
+                color: #354875;
+                margin: 2px
+            }
+
+            .swiper-wrapper {
+                align-items: stretch
+            }
+
+            .swiper-slide {
+                height: auto
+            }
+
+            .swiper-slide .slide {
+                height: 150px
+            }
+
+            @media(max-width: 760px) {
+                .controls {
+                    grid-template-columns:1fr 1fr
+                }
+
+                .grid2 {
+                    grid-template-columns: 1fr
+                }
+            }
+
+            @media(max-width: 460px) {
+                .controls {
+                    grid-template-columns:1fr
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Carousel QA Playground</h1>
+            <p>Version-pinned test harness for Embla, Flickity, Glide, Keen, Owl, Slick and Splide.</p>
+        </header>
+        <main>
+            <section class="panel">
+                <div class="row" style="justify-content:space-between">
+                    <div>
+                        <strong>Library & configuration</strong>
+                        <div class="meta">Choose a library/version, change options, then initialize or reinitialize.</div>
+                    </div>
+                    <span class="tag">CDN required · internet connection</span>
+                </div>
+                <div class="controls" style="margin-top:14px">
+                    <div class="field">
+                        <label for="lib">Carousel library</label>
+                        <select id="lib">
+                            <option>Embla</option>
+                            <option>Flickity</option>
+                            <option>Glide</option>
+                            <option>Keen</option>
+                            <option>Owl</option>
+                            <option>Slick</option>
+                            <option>Splide</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="ver">Library version</label>
+                        <select id="ver"></select>
+                    </div>
+                    <div class="field">
+                        <label for="scenario">Scenario</label>
+                        <select id="scenario">
+                            <option value="basic">Basic / 1-up</option>
+                            <option value="multi">Multiple visible slides</option>
+                            <option value="loop">Loop / wrap-around</option>
+                            <option value="center">Centered slides</option>
+                            <option value="vertical">Vertical direction (where supported)</option>
+                            <option value="autoplay">Autoplay</option>
+                            <option value="responsive">Responsive / breakpoints</option>
+                            <option value="variable">Variable-width / auto sizing</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="count">Initial slide count</label>
+                        <input id="count" type="number" min="2" max="100" value="8">
+                    </div>
+                </div>
+                <div class="row" style="margin-top:12px">
+                    <button id="init">Initialize / Reinitialize</button>
+                    <button class="secondary" id="prev">Previous</button>
+                    <button class="secondary" id="next">Next</button>
+                    <button class="secondary" id="add">Add slide</button>
+                    <button class="secondary" id="remove">Remove active / last</button>
+                    <button class="secondary" id="update">Update / refresh</button>
+                    <button class="danger" id="destroy">Destroy</button>
+                </div>
+                <p class="meta">
+                    Status: <span id="status" class="status">Not initialized</span> · <span id="details">Select a library and initialize.</span>
+                </p>
+            </section>
+            <section class="card">
+                <div class="row" style="justify-content:space-between">
+                    <strong>Live carousel</strong>
+                    <span id="domCount" class="tag">DOM slides: 0</span>
+                </div>
+                <div id="stage" class="stage">
+                    <div class="meta">Initialize a carousel to render slides here.</div>
+                </div>
+                <div class="meta" style="margin-top:10px">Test DOM selection, text/style editing, slide insertion/removal, hidden initialization, resize, nested content and editor mutations against this region.</div>
+            </section>
+            <div class="grid2">
+                <section class="card">
+                    <strong>Instance / DOM diagnostics</strong>
+                    <p class="meta">Read-only snapshot; counts are observed from the current DOM.</p>
+                    <pre id="diag" class="log">No instance yet.</pre>
+                </section>
+                <section class="card">
+                    <strong>Event & operation log</strong>
+                    <p class="meta">Useful for comparing library behavior after editor changes.</p>
+                    <pre id="log" class="log">Ready.</pre>
+                    <button class="secondary" id="clear">Clear log</button>
+                </section>
+            </div>
+            <section class="card">
+                <strong>QA coverage checklist</strong>
+                <div class="row" style="margin-top:8px">
+                    <span class="tag">Navigation</span>
+                    <span class="tag">Pagination / dots</span>
+                    <span class="tag">Loop</span>
+                    <span class="tag">Autoplay</span>
+                    <span class="tag">Responsive</span>
+                    <span class="tag">Vertical</span>
+                    <span class="tag">Variable width</span>
+                    <span class="tag">Dynamic add/remove</span>
+                    <span class="tag">Refresh/update</span>
+                    <span class="tag">Destroy/reinit</span>
+                    <span class="tag">Nested markup</span>
+                    <span class="tag">DOM mutation</span>
+                    <span class="tag">Hidden init</span>
+                    <span class="tag">RTL (manual)</span>
+                    <span class="tag">Keyboard/touch (manual)</span>
+                </div>
+                <p class="meta">Not all libraries expose equivalent features or APIs. Unsupported scenarios are marked in the log; do not treat a visual approximation as native feature parity.</p>
+            </section>
+        </main>
+        <script>
+            const versions = {
+                Embla: [['8.6.0', '8.6.0'], ['8.5.2', '8.5.2'], ['7.1.0', '7.1.0']],
+                Flickity: [['3.0.0', '3.0.0'], ['2.3.0', '2.3.0']],
+                Glide: [['3.6.2', '3.6.2'], ['3.5.2', '3.5.2']],
+                Keen: [['6.8.6', '6.8.6'], ['6.7.0', '6.7.0']],
+                Owl: [['2.3.4', '2.3.4']],
+                Slick: [['1.8.1', '1.8.1']],
+                Splide: [['4.1.4', '4.1.4'], ['3.6.12', '3.6.12']]
+            };
+            const $ = id => document.getElementById(id);
+            let instance = null
+              , activeLib = ''
+              , activeVersion = ''
+              , slideSerial = 0
+              , jqueryLoaded = false;
+            const log = (m) => {
+                $('log').textContent += `[${new Date().toLocaleTimeString()}] ${m}\n`;
+                $('log').scrollTop = $('log').scrollHeight
+            }
+            ;
+            const status = (m, ok=true) => {
+                $('status').textContent = m;
+                $('status').className = 'status ' + (ok ? 'ok' : 'bad')
+            }
+            ;
+            function fillVersions() {
+                const lib = $('lib').value;
+                $('ver').innerHTML = versions[lib].map(v => `<option value="${v[1]}">${v[0]}</option>`).join('')
+            }
+            $('lib').addEventListener('change', () => {
+                fillVersions();
+                destroy();
+            }
+            );
+            fillVersions();
+            function slideHTML(n) {
+                return `<div class="slide" data-slide-id="${n}"><div>Slide ${n}</div><small>Editable content · item ${n}</small><button class="secondary" onclick="event.stopPropagation();this.textContent='Clicked '+${n}">Inner button</button></div>`
+            }
+            function makeSlides(count) {
+                slideSerial = 0;
+                return Array.from({
+                    length: count
+                }, () => slideHTML(++slideSerial))
+            }
+            function getTrack() {
+                return document.querySelector('#stage .track, #stage .carousel-track, #stage .flickity-enabled, #stage .glide__slides, #stage .keen-slider, #stage .owl-carousel, #stage .slick-slider, #stage .splide__list')
+            }
+            function countDom() {
+                const n = $('#stage').querySelectorAll('.slide').length;
+                $('domCount').textContent = 'DOM slides: ' + n;
+                return n
+            }
+            function diagnostics(extra={}) {
+                $('diag').textContent = JSON.stringify({
+                    library: activeLib,
+                    version: activeVersion,
+                    scenario: $('scenario').value,
+                    instance: !!instance,
+                    domSlideCount: countDom(),
+                    ...extra
+                }, null, 2)
+            }
+            function loadCSS(url, id) {
+                return new Promise( (res, rej) => {
+                    if (document.getElementById(id))
+                        return res();
+                    let l = document.createElement('link');
+                    l.id = id;
+                    l.rel = 'stylesheet';
+                    l.href = url;
+                    l.onload = res;
+                    l.onerror = rej;
+                    document.head.append(l)
+                }
+                )
+            }
+            function loadJS(url, id) {
+                return new Promise( (res, rej) => {
+                    if (document.getElementById(id))
+                        return res();
+                    let s = document.createElement('script');
+                    s.id = id;
+                    s.src = url;
+                    s.onload = res;
+                    s.onerror = () => rej(Error('Failed to load ' + url));
+                    document.head.append(s)
+                }
+                )
+            }
+            async function loadLibrary(lib, ver) {
+                const cdn = 'https://cdn.jsdelivr.net/npm/';
+                if (lib === 'Embla') {
+                    await loadJS(`${cdn}embla-carousel@${ver}/embla-carousel.umd.js`, 'embla-js');
+                    return
+                }
+                if (lib === 'Flickity') {
+                    await loadCSS(`${cdn}flickity@${ver}/dist/flickity.min.css`, 'flickity-css');
+                    await loadJS(`${cdn}flickity@${ver}/dist/flickity.pkgd.min.js`, 'flickity-js');
+                    return
+                }
+                if (lib === 'Glide') {
+                    await loadCSS(`${cdn}@glidejs/glide@${ver}/dist/css/glide.core.min.css`, 'glide-css');
+                    await loadJS(`${cdn}@glidejs/glide@${ver}/dist/glide.min.js`, 'glide-js');
+                    return
+                }
+                if (lib === 'Keen') {
+                    await loadCSS(`${cdn}keen-slider@${ver}/keen-slider.min.css`, 'keen-css');
+                    await loadJS(`${cdn}keen-slider@${ver}/keen-slider.min.js`, 'keen-js');
+                    return
+                }
+                if (lib === 'Owl' || lib === 'Slick') {
+                    await loadJS(`${cdn}jquery@3.7.1/dist/jquery.min.js`, 'jquery-js');
+                    jqueryLoaded = true;
+                    if (lib === 'Owl') {
+                        await loadCSS(`${cdn}owl.carousel@2.3.4/dist/assets/owl.carousel.min.css`, 'owl-css');
+                        await loadJS(`${cdn}owl.carousel@2.3.4/dist/owl.carousel.min.js`, 'owl-js')
+                    } else {
+                        await loadCSS(`${cdn}slick-carousel@${ver}/slick/slick.css`, 'slick-css');
+                        await loadJS(`${cdn}slick-carousel@${ver}/slick/slick.min.js`, 'slick-js')
+                    }
+                    return
+                }
+                if (lib === 'Splide') {
+                    await loadCSS(`${cdn}@splidejs/splide@${ver}/dist/css/splide.min.css`, 'splide-css');
+                    await loadJS(`${cdn}@splidejs/splide@${ver}/dist/js/splide.min.js`, 'splide-js');
+                    return
+                }
+            }
+           
+function destroy() {
+    try {
+        if (instance) {
+            if (activeLib === 'Embla') {
+                instance.destroy();
+            } else if (activeLib === 'Flickity') {
+                instance.destroy();
+            } else if (activeLib === 'Glide') {
+                instance.destroy();
+            } else if (activeLib === 'Keen') {
+                instance.destroy();
+            } else if (activeLib === 'Owl') {
+                window.jQuery('#qa-carousel')
+                    .trigger('destroy.owl.carousel');
+            } else if (
+                activeLib === 'Slick' &&
+                window.jQuery('#qa-carousel').hasClass('slick-initialized')
+            ) {
+                window.jQuery('#qa-carousel').slick('unslick');
+            } else if (activeLib === 'Splide') {
+                instance.destroy(true);
+            } else if (activeLib === 'Swiper') {
+                instance.destroy(true, true);
+            }
+        }
+    } catch (e) {
+        log('Destroy note: ' + e.message);
+    }
+
+    instance = null;
+
+    const stage = document.getElementById('stage');
+
+    if (stage) {
+        stage.innerHTML =
+            '<div class="meta">Carousel destroyed. Initialize to continue.</div>';
+    } else {
+        log('Warning: #stage element not found during destroy.');
+    }
+
+    countDom();
+    status('Destroyed');
+    diagnostics();
 }
-function destroy(){
- try{if(instance){if(activeLib==='Embla')instance.destroy();else if(activeLib==='Flickity')instance.destroy();else if(activeLib==='Glide')instance.destroy();else if(activeLib==='Keen')instance.destroy();else if(activeLib==='Owl')window.jQuery('#qa-carousel').trigger('destroy.owl.carousel');else if(activeLib==='Slick'&&window.jQuery('#qa-carousel').hasClass('slick-initialized'))window.jQuery('#qa-carousel').slick('unslick');else if(activeLib==='Splide')instance.destroy(true)}}catch(e){log('Destroy note: '+e.message)}
- instance=null;$('#stage').innerHTML='<div class="meta">Carousel destroyed. Initialize to continue.</div>';countDom();status('Destroyed');diagnostics();
-}
-function setupMarkup(lib,slides,scenario){
- const vertical=scenario==='vertical';
- if(lib==='Glide')return `<div class="glide" id="qa-carousel"><div class="glide__track" data-glide-el="track"><ul class="glide__slides">${slides.map(x=>`<li class="glide__slide">${x}</li>`).join('')}</ul></div><div class="row"><button class="secondary" data-glide-dir="<">Prev</button><button class="secondary" data-glide-dir=">">Next</button></div></div>`;
- if(lib==='Splide')return `<div class="splide" id="qa-carousel"><div class="splide__track"><ul class="splide__list">${slides.map(x=>`<li class="splide__slide">${x}</li>`).join('')}</ul></div></div>`;
- if(lib==='Keen')return `<div id="qa-carousel" class="keen-slider">${slides.map(x=>`<div class="keen-slider__slide">${x}</div>`).join('')}</div>`;
- if(lib==='Owl'||lib==='Slick')return `<div id="qa-carousel" class="${lib==='Owl'?'owl-carousel':'slick-slider'}">${slides.map(x=>`<div>${x}</div>`).join('')}</div>`;
- if(lib==='Flickity')return `<div id="qa-carousel" class="carousel">${slides.map(x=>`<div class="carousel-cell">${x}</div>`).join('')}</div>`;
- return `<div id="qa-carousel" class="carousel-host"><div class="track">${slides.map(x=>`<div class="embla__slide">${x}</div>`).join('')}</div></div>`;
-}
-async function initialize(){
- destroy();const lib=$('lib').value,ver=$('ver').value,scenario=$('scenario').value,count=Math.max(2,Math.min(100,Number($('count').value)||8));
- activeLib=lib;activeVersion=ver;status('Loading library…');
- try{await loadLibrary(lib,ver);const slides=makeSlides(count);$('#stage').innerHTML=setupMarkup(lib,slides,scenario);
- const multi=scenario==='multi'?3:scenario==='responsive'?2:scenario==='variable'?'auto':1;
- const loop=['loop','autoplay'].includes(scenario),center=scenario==='center',autoplay=scenario==='autoplay'?2500:false,vertical=scenario==='vertical';
- if(lib==='Embla'){
-  const root=$('#qa-carousel');root.classList.add('embla');root.querySelector('.track').classList.add('embla__container');root.querySelectorAll('.embla__slide').forEach(x=>x.classList.add('embla__slide'));
-  instance=EmblaCarousel(root,{loop,align:center?'center':'start',slidesToScroll:1,axis:vertical?'y':'x'}); 
- }else if(lib==='Flickity'){
-  instance=new Flickity('#qa-carousel',{cellAlign:center?'center':'left',contain:!loop,wrapAround:loop,autoPlay:autoplay,groupCells:multi===3?3:false,prevNextButtons:true,pageDots:true,freeScroll:scenario==='variable',vertical:vertical});
- }else if(lib==='Glide'){
-  instance=new Glide('#qa-carousel',{type:loop?'carousel':'slider',startAt:0,perView:multi==='auto'?2:multi,gap:12,autoplay:autoplay,hoverpause:true,rewind:!loop,direction:vertical?'ttb':'ltr',bound:!center});
-  instance.mount();
- }else if(lib==='Keen'){
-  instance=new KeenSlider('#qa-carousel',{loop,mode:scenario==='variable'?'free-snap':'snap',vertical,slides:{perView:multi==='auto'?2:multi,spacing:12,origin:center?'center':'auto'}});
- }else if(lib==='Owl'){
-  const $c=window.jQuery('#qa-carousel');$c.owlCarousel({items:multi==='auto'?3:multi,loop,center,autoplay:!!autoplay,autoplayTimeout:2500,nav:true,dots:true,margin:12,autoWidth:scenario==='variable',responsive:{0:{items:1},600:{items:2},900:{items:multi==='auto'?3:multi}}});instance=$c;
- }else if(lib==='Slick'){
-  const $c=window.jQuery('#qa-carousel');$c.slick({slidesToShow:multi==='auto'?3:multi,slidesToScroll:1,infinite:loop,centerMode:center,centerPadding:'40px',autoplay:!!autoplay,autoplaySpeed:2500,vertical,variableWidth:scenario==='variable',responsive:[{breakpoint:700,settings:{slidesToShow:1}}]});instance=$c;
- }else if(lib==='Splide'){
-  instance=new Splide('#qa-carousel',{type:loop?'loop':'slide',perPage:multi==='auto'?3:multi,perMove:1,focus:center? 'center':0,autoplay:!!autoplay,interval:2500,direction:vertical?'ttb':'ltr',gap:'12px',breakpoints:{700:{perPage:1}}});instance.mount();
- }
- status('Initialized');log(`${lib} ${ver} initialized (${scenario}, ${count} slides).`);diagnostics({version:ver,virtual:false,scenario});
- }catch(e){status('Initialization failed',false);log('ERROR: '+e.message);$('#stage').innerHTML='<div class="meta">Library failed to initialize. Check network/CDN availability and browser console.</div>';diagnostics({error:e.message})}
-}
-$('init').onclick=initialize;
-$('prev').onclick=()=>operate('prev');$('next').onclick=()=>operate('next');$('add').onclick=()=>operate('add');$('remove').onclick=()=>operate('remove');$('update').onclick=()=>operate('update');$('destroy').onclick=destroy;
-function operate(op){
- if(!instance){log('No active instance.');return}
- try{
-  const lib=activeLib;let result='';
-  if(op==='prev'){if(lib==='Embla')instance.scrollPrev();else if(lib==='Flickity')instance.previous();else if(lib==='Glide')instance.go('<');else if(lib==='Keen')instance.prev();else if(lib==='Owl')instance.trigger('prev.owl.carousel');else if(lib==='Slick')instance.slick('slickPrev');else instance.go('<');}
-  if(op==='next'){if(lib==='Embla')instance.scrollNext();else if(lib==='Flickity')instance.next();else if(lib==='Glide')instance.go('>');else if(lib==='Keen')instance.next();else if(lib==='Owl')instance.trigger('next.owl.carousel');else if(lib==='Slick')instance.slick('slickNext');else instance.go('>');}
-  if(op==='add'){const node=document.createElement('div');node.innerHTML=slideHTML(++slideSerial);const el=node.firstElementChild;
-   if(lib==='Embla'){instance.rootNode().querySelector('.embla__container').append(el);instance.reInit()}
-   else if(lib==='Flickity'){instance.append(el)}
-   else if(lib==='Glide'){const ul=document.querySelector('.glide__slides');const li=document.createElement('li');li.className='glide__slide';li.append(el);ul.append(li);instance.destroy();instance.mount()}
-   else if(lib==='Keen'){instance.container.append(el);instance.update()}
-   else if(lib==='Owl'){instance.trigger('add.owl.carousel',[el]).trigger('refresh.owl.carousel')}
-   else if(lib==='Slick'){instance.slick('slickAdd',el)}
-   else if(lib==='Splide'){instance.add(`<li class="splide__slide">${el.outerHTML}</li>`)}
-  }
-  if(op==='remove'){if(lib==='Embla'){const c=instance.rootNode().querySelector('.embla__container');if(c.lastElementChild){c.lastElementChild.remove();instance.reInit()}}
-   else if(lib==='Flickity'){if(instance.cells.length)instance.remove(instance.cells[instance.cells.length-1].element)}
-   else if(lib==='Glide'){const ul=document.querySelector('.glide__slides');if(ul.children.length>1)ul.lastElementChild.remove();instance.destroy();instance.mount()}
-   else if(lib==='Keen'){if(instance.slides.length>1){instance.slides[instance.slides.length-1].remove();instance.update()}}
-   else if(lib==='Owl'){if(instance.find('.owl-item').length>1)instance.trigger('remove.owl.carousel',[instance.find('.owl-item').length-1]).trigger('refresh.owl.carousel')}
-   else if(lib==='Slick'){if(instance.slick('getSlick').slideCount>1)instance.slick('slickRemove',instance.slick('getSlick').slideCount-1)}
-   else if(lib==='Splide'){if(instance.length>1)instance.remove(instance.length-1)}
-  }
-  if(op==='update'){if(lib==='Embla')instance.reInit();else if(lib==='Flickity')instance.reloadCells().resize();else if(lib==='Glide'){instance.update();}else if(lib==='Keen')instance.update();else if(lib==='Owl')instance.trigger('refresh.owl.carousel');else if(lib==='Slick')instance.slick('setPosition');else instance.refresh()}
-  result=`${lib}: ${op} operation called`;log(result);countDom();diagnostics({lastOperation:op});
- }catch(e){log(`ERROR during ${op}: ${e.message}`);diagnostics({operationError:e.message})}
-}
-$('clear').onclick=()=>{$('log').textContent=''};
-window.addEventListener('resize',()=>{if(instance)log('Window resized — check responsive behavior.');});
-</script>
-</body></html>
+
+            function setupMarkup(lib, slides, scenario) {
+                const vertical = scenario === 'vertical';
+                if (lib === 'Glide')
+                    return `<div class="glide" id="qa-carousel"><div class="glide__track" data-glide-el="track"><ul class="glide__slides">${slides.map(x => `<li class="glide__slide">${x}</li>`).join('')}</ul></div><div class="row"><button class="secondary" data-glide-dir="<">Prev</button><button class="secondary" data-glide-dir=">">Next</button></div></div>`;
+                if (lib === 'Splide')
+                    return `<div class="splide" id="qa-carousel"><div class="splide__track"><ul class="splide__list">${slides.map(x => `<li class="splide__slide">${x}</li>`).join('')}</ul></div></div>`;
+                if (lib === 'Keen')
+                    return `<div id="qa-carousel" class="keen-slider">${slides.map(x => `<div class="keen-slider__slide">${x}</div>`).join('')}</div>`;
+                if (lib === 'Owl' || lib === 'Slick')
+                    return `<div id="qa-carousel" class="${lib === 'Owl' ? 'owl-carousel' : 'slick-slider'}">${slides.map(x => `<div>${x}</div>`).join('')}</div>`;
+                if (lib === 'Flickity')
+                    return `<div id="qa-carousel" class="carousel">${slides.map(x => `<div class="carousel-cell">${x}</div>`).join('')}</div>`;
+                return `<div id="qa-carousel" class="carousel-host"><div class="track">${slides.map(x => `<div class="embla__slide">${x}</div>`).join('')}</div></div>`;
+            }
+            async function initialize() {
+                destroy();
+                const lib = $('lib').value
+                  , ver = $('ver').value
+                  , scenario = $('scenario').value
+                  , count = Math.max(2, Math.min(100, Number($('count').value) || 8));
+                activeLib = lib;
+                activeVersion = ver;
+                status('Loading library…');
+                try {
+                    await loadLibrary(lib, ver);
+                    const slides = makeSlides(count);
+                    $('#stage').innerHTML = setupMarkup(lib, slides, scenario);
+                    const multi = scenario === 'multi' ? 3 : scenario === 'responsive' ? 2 : scenario === 'variable' ? 'auto' : 1;
+                    const loop = ['loop', 'autoplay'].includes(scenario)
+                      , center = scenario === 'center'
+                      , autoplay = scenario === 'autoplay' ? 2500 : false
+                      , vertical = scenario === 'vertical';
+                    if (lib === 'Embla') {
+                        const root = $('#qa-carousel');
+                        root.classList.add('embla');
+                        root.querySelector('.track').classList.add('embla__container');
+                        root.querySelectorAll('.embla__slide').forEach(x => x.classList.add('embla__slide'));
+                        instance = EmblaCarousel(root, {
+                            loop,
+                            align: center ? 'center' : 'start',
+                            slidesToScroll: 1,
+                            axis: vertical ? 'y' : 'x'
+                        });
+                    } else if (lib === 'Flickity') {
+                        instance = new Flickity('#qa-carousel',{
+                            cellAlign: center ? 'center' : 'left',
+                            contain: !loop,
+                            wrapAround: loop,
+                            autoPlay: autoplay,
+                            groupCells: multi === 3 ? 3 : false,
+                            prevNextButtons: true,
+                            pageDots: true,
+                            freeScroll: scenario === 'variable',
+                            vertical: vertical
+                        });
+                    } else if (lib === 'Glide') {
+                        instance = new Glide('#qa-carousel',{
+                            type: loop ? 'carousel' : 'slider',
+                            startAt: 0,
+                            perView: multi === 'auto' ? 2 : multi,
+                            gap: 12,
+                            autoplay: autoplay,
+                            hoverpause: true,
+                            rewind: !loop,
+                            direction: vertical ? 'ttb' : 'ltr',
+                            bound: !center
+                        });
+                        instance.mount();
+                    } else if (lib === 'Keen') {
+                        instance = new KeenSlider('#qa-carousel',{
+                            loop,
+                            mode: scenario === 'variable' ? 'free-snap' : 'snap',
+                            vertical,
+                            slides: {
+                                perView: multi === 'auto' ? 2 : multi,
+                                spacing: 12,
+                                origin: center ? 'center' : 'auto'
+                            }
+                        });
+                    } else if (lib === 'Owl') {
+                        const $c = window.jQuery('#qa-carousel');
+                        $c.owlCarousel({
+                            items: multi === 'auto' ? 3 : multi,
+                            loop,
+                            center,
+                            autoplay: !!autoplay,
+                            autoplayTimeout: 2500,
+                            nav: true,
+                            dots: true,
+                            margin: 12,
+                            autoWidth: scenario === 'variable',
+                            responsive: {
+                                0: {
+                                    items: 1
+                                },
+                                600: {
+                                    items: 2
+                                },
+                                900: {
+                                    items: multi === 'auto' ? 3 : multi
+                                }
+                            }
+                        });
+                        instance = $c;
+                    } else if (lib === 'Slick') {
+                        const $c = window.jQuery('#qa-carousel');
+                        $c.slick({
+                            slidesToShow: multi === 'auto' ? 3 : multi,
+                            slidesToScroll: 1,
+                            infinite: loop,
+                            centerMode: center,
+                            centerPadding: '40px',
+                            autoplay: !!autoplay,
+                            autoplaySpeed: 2500,
+                            vertical,
+                            variableWidth: scenario === 'variable',
+                            responsive: [{
+                                breakpoint: 700,
+                                settings: {
+                                    slidesToShow: 1
+                                }
+                            }]
+                        });
+                        instance = $c;
+                    } else if (lib === 'Splide') {
+                        instance = new Splide('#qa-carousel',{
+                            type: loop ? 'loop' : 'slide',
+                            perPage: multi === 'auto' ? 3 : multi,
+                            perMove: 1,
+                            focus: center ? 'center' : 0,
+                            autoplay: !!autoplay,
+                            interval: 2500,
+                            direction: vertical ? 'ttb' : 'ltr',
+                            gap: '12px',
+                            breakpoints: {
+                                700: {
+                                    perPage: 1
+                                }
+                            }
+                        });
+                        instance.mount();
+                    }
+                    status('Initialized');
+                    log(`${lib} ${ver} initialized (${scenario}, ${count} slides).`);
+                    diagnostics({
+                        version: ver,
+                        virtual: false,
+                        scenario
+                    });
+                } catch (e) {
+                    status('Initialization failed', false);
+                    log('ERROR: ' + e.message);
+                    $('#stage').innerHTML = '<div class="meta">Library failed to initialize. Check network/CDN availability and browser console.</div>';
+                    diagnostics({
+                        error: e.message
+                    })
+                }
+            }
+            $('init').onclick = initialize;
+            $('prev').onclick = () => operate('prev');
+            $('next').onclick = () => operate('next');
+            $('add').onclick = () => operate('add');
+            $('remove').onclick = () => operate('remove');
+            $('update').onclick = () => operate('update');
+            $('destroy').onclick = destroy;
+            function operate(op) {
+                if (!instance) {
+                    log('No active instance.');
+                    return
+                }
+                try {
+                    const lib = activeLib;
+                    let result = '';
+                    if (op === 'prev') {
+                        if (lib === 'Embla')
+                            instance.scrollPrev();
+                        else if (lib === 'Flickity')
+                            instance.previous();
+                        else if (lib === 'Glide')
+                            instance.go('<');
+                        else if (lib === 'Keen')
+                            instance.prev();
+                        else if (lib === 'Owl')
+                            instance.trigger('prev.owl.carousel');
+                        else if (lib === 'Slick')
+                            instance.slick('slickPrev');
+                        else
+                            instance.go('<');
+                    }
+                    if (op === 'next') {
+                        if (lib === 'Embla')
+                            instance.scrollNext();
+                        else if (lib === 'Flickity')
+                            instance.next();
+                        else if (lib === 'Glide')
+                            instance.go('>');
+                        else if (lib === 'Keen')
+                            instance.next();
+                        else if (lib === 'Owl')
+                            instance.trigger('next.owl.carousel');
+                        else if (lib === 'Slick')
+                            instance.slick('slickNext');
+                        else
+                            instance.go('>');
+                    }
+                    if (op === 'add') {
+                        const node = document.createElement('div');
+                        node.innerHTML = slideHTML(++slideSerial);
+                        const el = node.firstElementChild;
+                        if (lib === 'Embla') {
+                            instance.rootNode().querySelector('.embla__container').append(el);
+                            instance.reInit()
+                        } else if (lib === 'Flickity') {
+                            instance.append(el)
+                        } else if (lib === 'Glide') {
+                            const ul = document.querySelector('.glide__slides');
+                            const li = document.createElement('li');
+                            li.className = 'glide__slide';
+                            li.append(el);
+                            ul.append(li);
+                            instance.destroy();
+                            instance.mount()
+                        } else if (lib === 'Keen') {
+                            instance.container.append(el);
+                            instance.update()
+                        } else if (lib === 'Owl') {
+                            instance.trigger('add.owl.carousel', [el]).trigger('refresh.owl.carousel')
+                        } else if (lib === 'Slick') {
+                            instance.slick('slickAdd', el)
+                        } else if (lib === 'Splide') {
+                            instance.add(`<li class="splide__slide">${el.outerHTML}</li>`)
+                        }
+                    }
+                    if (op === 'remove') {
+                        if (lib === 'Embla') {
+                            const c = instance.rootNode().querySelector('.embla__container');
+                            if (c.lastElementChild) {
+                                c.lastElementChild.remove();
+                                instance.reInit()
+                            }
+                        } else if (lib === 'Flickity') {
+                            if (instance.cells.length)
+                                instance.remove(instance.cells[instance.cells.length - 1].element)
+                        } else if (lib === 'Glide') {
+                            const ul = document.querySelector('.glide__slides');
+                            if (ul.children.length > 1)
+                                ul.lastElementChild.remove();
+                            instance.destroy();
+                            instance.mount()
+                        } else if (lib === 'Keen') {
+                            if (instance.slides.length > 1) {
+                                instance.slides[instance.slides.length - 1].remove();
+                                instance.update()
+                            }
+                        } else if (lib === 'Owl') {
+                            if (instance.find('.owl-item').length > 1)
+                                instance.trigger('remove.owl.carousel', [instance.find('.owl-item').length - 1]).trigger('refresh.owl.carousel')
+                        } else if (lib === 'Slick') {
+                            if (instance.slick('getSlick').slideCount > 1)
+                                instance.slick('slickRemove', instance.slick('getSlick').slideCount - 1)
+                        } else if (lib === 'Splide') {
+                            if (instance.length > 1)
+                                instance.remove(instance.length - 1)
+                        }
+                    }
+                    if (op === 'update') {
+                        if (lib === 'Embla')
+                            instance.reInit();
+                        else if (lib === 'Flickity')
+                            instance.reloadCells().resize();
+                        else if (lib === 'Glide') {
+                            instance.update();
+                        } else if (lib === 'Keen')
+                            instance.update();
+                        else if (lib === 'Owl')
+                            instance.trigger('refresh.owl.carousel');
+                        else if (lib === 'Slick')
+                            instance.slick('setPosition');
+                        else
+                            instance.refresh()
+                    }
+                    result = `${lib}: ${op} operation called`;
+                    log(result);
+                    countDom();
+                    diagnostics({
+                        lastOperation: op
+                    });
+                } catch (e) {
+                    log(`ERROR during ${op}: ${e.message}`);
+                    diagnostics({
+                        operationError: e.message
+                    })
+                }
+            }
+            $('clear').onclick = () => {
+                $('log').textContent = ''
+            }
+            ;
+            window.addEventListener('resize', () => {
+                if (instance)
+                    log('Window resized — check responsive behavior.');
+            }
+            );
+        </script>
+    </body>
+</html>
